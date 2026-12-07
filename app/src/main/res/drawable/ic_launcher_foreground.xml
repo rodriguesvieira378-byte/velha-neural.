@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <!-- grade -->
+    <path android:strokeColor="#2A3A6B" android:strokeWidth="2.2" android:strokeLineCap="round"
+        android:pathData="M45,30 L45,78 M63,30 L63,78 M30,45 L78,45 M30,63 L78,63" />
+    <!-- X rosa -->
+    <path android:strokeColor="#FF2E88" android:strokeWidth="3.6" android:strokeLineCap="round"
+        android:pathData="M32,32 L42,42 M42,32 L32,42 M66,66 L76,76 M76,66 L66,76" />
+    <!-- O ciano -->
+    <path android:strokeColor="#22D3EE" android:strokeWidth="3.6"
+        android:pathData="M54,49 m-5,0 a5,5 0 1,0 10,0 a5,5 0 1,0 -10,0 M71,37 m-5,0 a5,5 0 1,0 10,0 a5,5 0 1,0 -10,0" />
+    <!-- linha da vitória -->
+    <path android:strokeColor="#FACC15" android:strokeWidth="2.4" android:strokeLineCap="round"
+        android:pathData="M33,75 L75,33" />
+</vector>

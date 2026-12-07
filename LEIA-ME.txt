@@ -1,0 +1,13 @@
+VELHA NEURAL - projeto Android Studio
+=====================================
+
+1. Descompacte esta pasta (VelhaNeural) em algum lugar do PC.
+2. Android Studio > File > Open > escolha a pasta VelhaNeural.
+3. Espere o "Gradle sync" terminar (na 1a vez ele baixa o Gradle 8.9, demora uns minutos).
+   Se pedir para atualizar o Android Gradle Plugin, pode aceitar.
+4. Para testar: conecte o celular (depuração USB ligada) ou abra um emulador e clique em Run (▶).
+5. Para gerar o APK: Build > Build App Bundle(s) / APK(s) > Build APK(s).
+   O arquivo sai em app/build/outputs/apk/debug/app-debug.apk
+
+O jogo fica em app/src/main/assets/index.html. Se mudar o jogo, troque esse arquivo e gere o APK de novo.
+Para publicar na Play Store ou no itch.io: Build > Generate Signed App Bundle / APK (crie uma chave e guarde bem).

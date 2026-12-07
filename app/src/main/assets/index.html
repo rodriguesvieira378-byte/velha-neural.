@@ -1,0 +1,257 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>Velha Neural</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;700&family=JetBrains+Mono:ital,wght@0,500;0,700;1,500&display=swap" rel="stylesheet">
+<style>
+/* VOICE: um jogo de fliperama que pensa, com uma IA debochada.
+   IDEA: o tabuleiro é a tela de um terminal de IA mostrando seus cálculos.
+   PICTURE: o próprio tabuleiro com peças em neon e a "mente" pintando as casas.
+   COLOUR and TYPE: o mesmo do app em Python, X rosa, O ciano, amarelo de destaque; Chakra Petch.
+   LAYOUT: no celular, título, tabuleiro e controles empilhados; na tela larga, painel ao lado. */
+:root{color-scheme:dark;--bg:#0b1020;--painel:#111833;--grade:#2a3a6b;--x:#ff2e88;--o:#22d3ee;--xa:#5a1f3d;--oa:#164a58;--ink:#e2e8f0;--suave:#8b9ac4;--amarelo:#facc15;--botao:#1c2550;--ativo:#6d28d9}
+*{box-sizing:border-box;min-width:0}
+body{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;margin:0;background:radial-gradient(120% 80% at 50% 0%,#16204a 0%,var(--bg) 60%);background-color:var(--bg);color:var(--ink);font:16px/1.5 "Chakra Petch",system-ui,sans-serif;overflow-x:clip;min-height:100vh}
+.app{max-width:900px;margin:0 auto;padding:18px 14px 32px;display:grid;gap:18px;grid-template-columns:minmax(0,1fr)}
+@media(min-width:760px){.app{grid-template-columns:minmax(0,1fr) 300px;padding:32px 20px;align-items:start}}
+h1{margin:0;font-size:clamp(30px,7vw,40px);line-height:1.05;letter-spacing:.02em;font-weight:700}
+h1 span{color:var(--x)}h1 b{color:var(--o);font-weight:700}
+#status{margin:6px 0 2px;font-weight:700;font-size:17px;min-height:26px}
+#fala{margin:0 0 12px;color:var(--suave);font:italic 500 14px/1.4 "JetBrains Mono",monospace;min-height:20px}
+.tab{position:relative;width:100%;max-width:480px;aspect-ratio:1;display:grid;grid-template-columns:repeat(3,1fr);grid-template-rows:repeat(3,1fr)}
+.tab::before{content:"";position:absolute;inset:0;pointer-events:none;
+ background:linear-gradient(var(--grade),var(--grade)) 33.33% 4%/4px 92% no-repeat,linear-gradient(var(--grade),var(--grade)) 66.66% 4%/4px 92% no-repeat,
+ linear-gradient(var(--grade),var(--grade)) 4% 33.33%/92% 4px no-repeat,linear-gradient(var(--grade),var(--grade)) 4% 66.66%/92% 4px no-repeat;filter:drop-shadow(0 0 6px #2a3a6b)}
+.cel{position:relative;border:0;background:none;padding:0;margin:0;cursor:pointer;color:inherit;font:inherit;-webkit-tap-highlight-color:transparent}
+.cel:focus-visible{outline:3px solid var(--amarelo);outline-offset:-6px;border-radius:12px}
+.cel svg{position:absolute;inset:18%;width:64%;height:64%;overflow:visible}
+.cel .m{position:absolute;inset:8%;border-radius:12px;border:1px solid;display:grid;place-items:center;text-align:center;font:700 clamp(12px,3.6vw,16px)/1.15 "JetBrains Mono",monospace;white-space:pre-line}
+.vence{background:#0f3d24;border-color:#4ade80;color:#4ade80}.bom{background:#16302a;border-color:#86efac;color:#86efac}
+.neutro{background:#1b2340;border-color:#94a3b8;color:#94a3b8}.ruim{background:#341a22;border-color:#fda4af;color:#fda4af}.perde{background:#43121f;border-color:#fb7185;color:#fb7185}
+.cel .d{position:absolute;inset:4%;border:3px dashed var(--amarelo);border-radius:12px;display:flex;align-items:flex-end;justify-content:center;padding-bottom:8%;color:var(--amarelo);font-weight:700;font-size:13px}
+.cel .s{position:absolute;left:0;right:0;bottom:4%;text-align:center;color:var(--suave);font-size:13px;font-style:italic}
+.p{fill:none;stroke-width:12;stroke-linecap:round}
+.px{stroke:var(--x);filter:drop-shadow(0 0 6px #ff2e8888)}.po{stroke:var(--o);filter:drop-shadow(0 0 6px #22d3ee88)}
+.apagada .px{stroke:var(--xa);filter:none}.apagada .po{stroke:var(--oa);filter:none}
+.nova .p{stroke-dasharray:200;stroke-dashoffset:200;animation:risca .35s ease-out forwards}.nova .p2{animation-delay:.17s}
+@keyframes risca{to{stroke-dashoffset:0}}
+#linha{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;overflow:visible}
+#linha line{stroke:var(--amarelo);stroke-width:2.2;stroke-linecap:round;stroke-dasharray:140;stroke-dashoffset:140;animation:risca .6s ease-out forwards;filter:drop-shadow(0 0 3px #facc15)}
+.painel{background:var(--painel);border-radius:16px;padding:18px;display:grid;gap:14px}
+.placar{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;text-align:center}
+.placar div{background:#0b1020;border-radius:10px;padding:8px 4px}
+.placar small{display:block;color:var(--suave);font-size:13px}
+.placar strong{font:700 24px/1.1 "JetBrains Mono",monospace;font-variant-numeric:tabular-nums}
+.sel small{display:block;color:var(--suave);font-size:13px;margin-bottom:4px}
+.seg{display:flex;flex-wrap:wrap;gap:5px}
+button.b{min-height:44px;border:0;border-radius:10px;background:var(--botao);color:var(--ink);font:700 15px "Chakra Petch",sans-serif;padding:0 14px;cursor:pointer}
+button.b:hover{background:#2b3a7a}button.b:focus-visible{outline:2px solid var(--amarelo);outline-offset:2px}
+.seg button.b{flex:1 1 auto}.seg button.on{background:var(--ativo)}
+.acoes{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+#mente.on{background:#7c2d12}
+#regra{margin:0;color:var(--suave);font-size:14px;line-height:1.45}
+#fim{position:absolute;inset:0;display:none;place-items:center;background:#0b1020b3;border-radius:16px;z-index:2;animation:surge .35s ease-out .7s both}
+#fim.on{display:grid}
+#fim div{text-align:center;display:grid;gap:12px;justify-items:center;padding:20px}
+#fim strong{font-size:clamp(26px,7vw,36px);line-height:1.05}
+#fim button.b{font-size:17px;min-height:52px;padding:0 26px;background:var(--ativo)}
+#fim button.b:hover{background:#7c3aed}
+@keyframes surge{from{opacity:0;transform:scale(.96)}to{opacity:1;transform:none}}
+@media(prefers-reduced-motion:reduce){.nova .p,#linha line{animation:none;stroke-dashoffset:0}}
+</style>
+</head>
+<body>
+<main class="app">
+  <section>
+    <h1><span>VELHA</span> <b>NEURAL</b></h1>
+    <p id="status">Aquecendo os neurônios...</p>
+    <p id="fala"></p>
+    <div class="tab" id="tab" role="grid" aria-label="Tabuleiro"></div>
+  </section>
+  <aside class="painel">
+    <div class="placar">
+      <div><small id="nx">Você</small><strong id="sx">0</strong></div>
+      <div><small id="no">IA</small><strong id="so">0</strong></div>
+      <div><small>Velha</small><strong id="se">0</strong></div>
+    </div>
+    <div class="sel"><small>Modo</small><div class="seg" data-k="modo"></div></div>
+    <div class="sel"><small>Adversário</small><div class="seg" data-k="op"></div></div>
+    <div class="sel"><small>Nível da IA</small><div class="seg" data-k="nivel"></div></div>
+    <div class="sel"><small>Quem começa</small><div class="seg" data-k="comeca"></div></div>
+    <button class="b on" id="mente">Mente da IA: ligada</button>
+    <div class="acoes">
+      <button class="b" id="dica">Dica</button>
+      <button class="b" id="desfazer">Desfazer</button>
+      <button class="b" id="novo">Novo jogo</button>
+      <button class="b" id="zerar">Zerar placar</button>
+    </div>
+    <p id="regra"></p>
+  </aside>
+</main>
+<script>
+{
+const LINHAS=[[0,1,2],[3,4,5],[6,7,8],[0,3,6],[1,4,7],[2,5,8],[0,4,8],[2,4,6]];
+const VIT=1000, LIMITE=60;
+const NIVEIS={"Fácil":[1,.45],"Médio":[3,.12],"Impossível":[99,0]};
+const outro=p=>p==="X"?"O":"X";
+const novoEstado=v=>({tab:Array(9).fill(""),fx:[],fo:[],vez:v});
+const vencedor=t=>{for(const[a,b,c]of LINHAS)if(t[a]&&t[a]===t[b]&&t[a]===t[c])return[t[a],[a,b,c]];return[null,null]};
+const livres=e=>e.tab.map((v,i)=>v?-1:i).filter(i=>i>=0);
+function aplicar(e,i,inf){
+  const tab=e.tab.slice(),fx=e.fx.slice(),fo=e.fo.slice(),fila=e.vez==="X"?fx:fo;
+  tab[i]=e.vez;fila.push(i);
+  if(inf&&fila.length>3){tab[fila.shift()]=""}
+  return{tab,fx,fo,vez:outro(e.vez)};
+}
+function heur(e){
+  let s=0;const eu=e.vez,ele=outro(eu);
+  for(const l of LINHAS){const v=l.map(k=>e.tab[k]);
+    for(const[p,sg]of[[eu,1],[ele,-1]]){const n=v.filter(x=>x===p).length;
+      if(n&&!v.includes(outro(p)))s+=sg*(n===2?12:1)}}
+  if(e.tab[4]===eu)s+=2;else if(e.tab[4]===ele)s-=2;return s;
+}
+const decair=v=>v>VIT/2?v-1:v<-VIT/2?v+1:v;
+class Cerebro{
+  constructor(inf){this.inf=inf;this.max=inf?9:9;this.memo=new Map()}
+  nega(e,prof){
+    let k;
+    if(!this.inf){prof=Math.min(prof,e.tab.filter(x=>!x).length);k=e.tab.join(".")+e.vez+prof}
+    else k=e.tab.join(".")+e.vez+e.fx.join("")+"|"+e.fo.join("")+"|"+prof;
+    const m=this.memo.get(k);if(m!==undefined)return m;
+    let v;
+    if(vencedor(e.tab)[0])v=-VIT;
+    else{const mv=livres(e);
+      if(!mv.length)v=0;else if(prof<=0)v=heur(e);
+      else{v=-1e9;for(const i of mv)v=Math.max(v,-this.nega(aplicar(e,i,this.inf),prof-1));v=decair(v)}}
+    this.memo.set(k,v);return v;
+  }
+  avaliar(e,prof){prof=Math.min(prof??this.max,this.max);const r={};
+    for(const i of livres(e))r[i]=-this.nega(aplicar(e,i,this.inf),prof-1);return r}
+  escolher(e,nivel){const[p,ruido]=NIVEIS[nivel],n=this.avaliar(e,p),ks=Object.keys(n).map(Number);
+    if(Math.random()<ruido)return pick(ks);const mx=Math.max(...ks.map(i=>n[i]));return pick(ks.filter(i=>n[i]===mx))}
+}
+const pick=a=>a[Math.floor(Math.random()*a.length)];
+const lances=v=>Math.floor((VIT-Math.abs(v))/2)+1;
+function rotulo(v,inf){
+  if(v>VIT/2)return["VENCE\nem "+lances(v),"vence"];
+  if(v<-VIT/2)return["PERDE\nem "+lances(v),"perde"];
+  if(!inf)return["VELHA","neutro"];
+  return[(v>0?"+":"")+v,v>0?"bom":v<0?"ruim":"neutro"];
+}
+const FALAS={ven:["Já calculei tudo. Xeque-mate em {n}.","Pode tentar... vitória em {n}.","Vi o futuro: eu ganho em {n} jogadas."],
+ vel:["Isso vai dar velha.","Equilíbrio perfeito. Por enquanto.","Nenhum de nós erra assim... velha à vista."],
+ per:["Hmm... você achou algo bom.","Calculando uma saída...","Essa eu não esperava."],
+ neu:["Analisando {k} futuros possíveis...","Sua vez. Estou de olho.","Jogada interessante."]};
+
+const cer={false:new Cerebro(false),true:new Cerebro(true)};
+const cfg={modo:"Clássico",op:"IA",nivel:"Impossível",comeca:"Alternar"};
+const OPS={modo:["Clássico","Infinito"],op:["IA","2 Jogadores"],nivel:Object.keys(NIVEIS),comeca:["Você","IA","Alternar"]};
+const placar={X:0,O:0,empate:0};
+let E,hist,nj,acabou,linhaVit,ultima,dica,notas,mente=true,ger=0,alterna=true,pronto=false;
+const $=id=>document.getElementById(id);
+const inf=()=>cfg.modo==="Infinito", ia=()=>cfg.op==="IA", C=()=>cer[inf()];
+const vezIA=()=>ia()&&E.vez==="O"&&!acabou;
+
+document.querySelectorAll(".seg").forEach(s=>{const k=s.dataset.k;
+  s.innerHTML=OPS[k].map(o=>`<button class="b" data-v="${o}">${o}</button>`).join("");
+  s.addEventListener("click",ev=>{const b=ev.target.closest("button");if(!b||cfg[k]===b.dataset.v)return;cfg[k]=b.dataset.v;pintarSeg();novoJogo()})});
+function pintarSeg(){document.querySelectorAll(".seg").forEach(s=>s.querySelectorAll("button").forEach(b=>b.classList.toggle("on",cfg[s.dataset.k]===b.dataset.v)))}
+const tabEl=$("tab");
+tabEl.innerHTML=[...Array(9)].map((_,i)=>`<button class="cel" data-i="${i}" aria-label="Casa ${i+1}"></button>`).join("")+'<svg id="linha" viewBox="0 0 100 100"></svg><div id="fim" role="dialog" aria-label="Fim da partida"><div><strong id="fimT"></strong><button class="b" id="denovo">Jogar de novo</button><small id="fimP" style="color:var(--suave)"></small></div></div>';
+const cels=[...tabEl.querySelectorAll(".cel")];
+tabEl.addEventListener("click",ev=>{const c=ev.target.closest(".cel");if(!c||!pronto||acabou||vezIA())return;
+  const i=+c.dataset.i;if(!E.tab[i])jogar(i)});
+
+const falar=t=>$("fala").textContent=ia()?"🤖 "+t:"";
+const status=(t,cor)=>{$("status").textContent=t;$("status").style.color=cor||"var(--amarelo)"};
+
+let aquecido=false;
+function novoJogo(){
+  ger++;
+  if(inf()&&!aquecido){pronto=false;status("Aquecendo os neurônios do modo Infinito...","var(--suave)");
+    E=novoEstado("X");notas=null;linhaVit=null;desenhar();const g=ger;
+    setTimeout(()=>{cer.true.avaliar(novoEstado("X"));cer.true.avaliar(novoEstado("O"));aquecido=true;pronto=true;if(g===ger)novoJogo()},80);return}
+  pronto=true;let v="X";
+  if(ia()&&cfg.comeca==="IA")v="O";
+  else if(ia()&&cfg.comeca==="Alternar"){alterna=!alterna;v=alterna?"X":"O"}
+  E=novoEstado(v);hist=[];nj=0;acabou=false;linhaVit=null;ultima=null;dica=null;notas=null;
+  $("regra").textContent=inf()?"Infinito: cada um só tem 3 peças. Ao colocar a 4ª, a mais antiga (apagada) desaparece."
+    :"Clássico: 3 em linha vence. No Impossível, o melhor que você consegue é empatar.";
+  atualizarPlacar();falar(v==="X"||!ia()?"Pronto. Sua jogada.":"Eu começo.");proximo();
+}
+function proximo(){
+  notas=null;
+  if(acabou){desenhar();return}
+  if(vezIA()){status("IA pensando...","var(--o)");if(mente)notas=C().avaliar(E);
+    const g=ger;setTimeout(()=>{if(g===ger)jogadaIA()},mente?700:400)}
+  else{status(ia()?"Sua vez (X)":"Vez do "+E.vez,E.vez==="X"?"var(--x)":"var(--o)");if(mente)notas=C().avaliar(E)}
+  desenhar();
+}
+function jogadaIA(){
+  if(!vezIA())return;const i=C().escolher(E,cfg.nivel),r=C().avaliar(E),v=r[i],k=Object.keys(r).length;
+  let f;
+  if(v>VIT/2)f=pick(FALAS.ven).replace("{n}",lances(v));
+  else if(v<-VIT/2)f=pick(FALAS.per);
+  else if(!inf()&&v===0&&nj>=2)f=pick(FALAS.vel);
+  else f=pick(FALAS.neu).replace("{k}",k*343);
+  falar(f);jogar(i);
+}
+function jogar(i){
+  hist.push([E,nj]);E=aplicar(E,i,inf());nj++;ultima=i;dica=null;
+  const[w,l]=vencedor(E.tab);
+  if(w){acabou=true;linhaVit=l;placar[w]++;
+    if(ia()){if(w==="X"){status("VOCÊ VENCEU! 🏆","var(--x)");falar("Impossível... recalibrando meus neurônios.")}
+      else{status("A IA VENCEU","var(--o)");falar("Previsível. Mais uma?")}}
+    else status(w+" VENCEU! 🏆",w==="X"?"var(--x)":"var(--o)")}
+  else if(!livres(E).length||(inf()&&nj>=LIMITE)){acabou=true;placar.empate++;status("DEU VELHA");falar("Empate. Você jogou perfeito.")}
+  atualizarPlacar();
+  if(acabou){const st=$("status");mostrarFim(st.textContent,st.style.color)}
+  proximo();
+}
+function desfazer(){
+  if(!hist.length)return;ger++;
+  if(acabou){const[w]=vencedor(E.tab);placar[w||"empate"]--}
+  while(hist.length){[E,nj]=hist.pop();if(!ia()||E.vez==="X")break}
+  acabou=false;linhaVit=null;ultima=null;dica=null;atualizarPlacar();falar("Voltando no tempo...");proximo();
+}
+function mostrarFim(t,cor){const f=$("fim");$("fimT").textContent=t;$("fimT").style.color=cor||"var(--amarelo)";
+  $("fimP").textContent=ia()?`Você ${placar.X} × ${placar.O} IA · ${placar.empate} velha${placar.empate===1?"":"s"}`:`X ${placar.X} × ${placar.O} O · ${placar.empate} velha${placar.empate===1?"":"s"}`;
+  f.classList.add("on");setTimeout(()=>{if(acabou)$("denovo").focus({preventScroll:true})},800)}
+function atualizarPlacar(){$("nx").textContent=ia()?"Você":"X";$("no").textContent=ia()?"IA":"O";
+  $("sx").textContent=placar.X;$("so").textContent=placar.O;$("se").textContent=placar.empate}
+
+const SX='<svg viewBox="0 0 100 100"><path class="p px" d="M10 10L90 90"/><path class="p px p2" d="M90 10L10 90"/></svg>';
+const SO='<svg viewBox="0 0 100 100"><circle class="p po" cx="50" cy="50" r="40" transform="rotate(-90 50 50)" pathLength="200"/></svg>';
+function desenhar(){
+  const some=new Set();if(inf())for(const f of[E.fx,E.fo])if(f.length===3)some.add(f[0]);
+  cels.forEach((c,i)=>{const p=E.tab[i];let h="";
+    if(p){h=p==="X"?SX:SO;if(some.has(i))h+='<span class="s">vai sumir</span>'}
+    else if(notas&&mente&&!acabou&&notas[i]!==undefined){const[t,cl]=rotulo(notas[i],inf());h=`<span class="m ${cl}">${t}</span>`}
+    if(dica===i)h+='<span class="d">JOGUE AQUI</span>';
+    c.innerHTML=h;c.classList.toggle("apagada",some.has(i));c.classList.toggle("nova",i===ultima);
+    c.setAttribute("aria-label",`Casa ${i+1}: ${p||"livre"}`)});
+  if(!acabou)$("fim").classList.remove("on");
+  const L=$("linha");
+  if(linhaVit){const cc=i=>[(i%3)*33.33+16.67,Math.floor(i/3)*33.33+16.67];
+    let[x1,y1]=cc(linhaVit[0]),[x2,y2]=cc(linhaVit[2]);const dx=x2-x1,dy=y2-y1;
+    L.innerHTML=`<line x1="${x1-dx*.22}" y1="${y1-dy*.22}" x2="${x2+dx*.22}" y2="${y2+dy*.22}"/>`}
+  else L.innerHTML="";
+  ultima=null;
+}
+$("dica").onclick=()=>{if(acabou||vezIA()||!pronto)return;const n=C().avaliar(E),ks=Object.keys(n).map(Number),mx=Math.max(...ks.map(i=>n[i]));dica=pick(ks.filter(i=>n[i]===mx));desenhar()};
+$("desfazer").onclick=()=>pronto&&desfazer();
+$("denovo").onclick=ev=>{ev.stopPropagation();novoJogo()};
+$("novo").onclick=()=>pronto&&novoJogo();
+$("zerar").onclick=()=>{placar.X=placar.O=placar.empate=0;atualizarPlacar()};
+$("mente").onclick=()=>{mente=!mente;const b=$("mente");b.classList.toggle("on",mente);b.textContent="Mente da IA: "+(mente?"ligada":"desligada");
+  if(!acabou&&!vezIA())notas=mente?C().avaliar(E):null;desenhar()};
+
+pintarSeg();E=novoEstado("X");desenhar();
+novoJogo();
+}
+</script>
+</body>
+</html>
