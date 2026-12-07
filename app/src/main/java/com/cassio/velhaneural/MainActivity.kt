@@ -5,6 +5,7 @@ import android.app.Activity
 import android.content.Intent
 import android.graphics.Color
 import android.os.Bundle
+import android.view.View
 import android.webkit.WebResourceRequest
 import android.webkit.WebView
 import android.webkit.WebViewClient
@@ -22,7 +23,7 @@ class MainActivity : Activity() {
             setBackgroundColor(fundo)
             settings.javaScriptEnabled = true
             settings.domStorageEnabled = true
-            overScrollMode = WebView.OVER_SCROLL_NEVER
+            overScrollMode = View.OVER_SCROLL_NEVER
             webViewClient = object : WebViewClient() {
                 // o jogo fica dentro do app; qualquer link externo abre no navegador
                 override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest): Boolean {
